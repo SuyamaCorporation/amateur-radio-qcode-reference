@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>アマチュア無線 Q符号 辞典 & クイズ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<div class="max-w-3xl mx-auto px-4 py-8">
+  <h1 class="text-2xl font-bold text-gray-800 mb-1">アマチュア無線 Q符号 辞典 & クイズ</h1>
+  <p class="text-gray-500 text-sm mb-4">Q符号の学習・検索・クイズで無線技士試験対策</p>
+
+  <div class="flex gap-2 mb-4">
+    <button id="tabDict" onclick="setTab('dict')" class="px-4 py-1.5 rounded-full text-sm font-semibold bg-blue-600 text-white">辞典</button>
+    <button id="tabQuiz" onclick="setTab('quiz')" class="px-4 py-1.5 rounded-full text-sm font-semibold bg-gray-300 text-gray-600">クイズ</button>
+    <button id="tabReview" onclick="setTab('review')" class="px-4 py-1.5 rounded-full text-sm font-semibold bg-gray-300 text-gray-600">復習リスト</button>
+  </div>
+
+  <!-- Dict Tab -->
+  <div id="dictTab">
+    <div class="bg-white rounded-xl shadow p-4 mb-4">
+      <input type="text" id="searchInput" placeholder="Q符号またはキーワードで検索（例: QSO, 周波数）" oninput="filterTable()" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+    </div>
+
+    <div class="bg-white rounded-xl shadow mb-4 overflow-hidden">
+      <div class="bg-amber-50 border-b px-4 py-2">
+        <span class="text-xs font-semibold text-amber-700">頻出ランキング Top 10</span>
+      </div>
+      <div id="topRankList" class="flex flex-wrap gap-2 px-4 py-3"></div>
+    </div>
+
+    <div class="bg-white rounded-xl shadow overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-100 text-left">
+            <th class="px-4 py-2 font-semibold text-gray-600 w-20">符号</th>
+            <th class="px-4 py-2 font-semibold text-gray-600">意味</th>
+            <th class="px-4 py-2 font-semibold text-gray-600 hidden md:table-cell">用法例</th>
+            <th class="px-4 py-2 font-semibold text-gray-600 text-center w-20">頻出度</th>
+          </tr>
+        </thead>
+        <tbody id="qTable"></tbody>
+      </table>
+      <div id="noResult" class="hidden text-center text-gray-400 py-8">検索結果なし</div>
+    </div>
+  </div>
+
+  <!-- Quiz Tab -->
+  <div id="quizTab" class="hidden">
+    <div id="quizStart" class="bg-white rounded-xl shadow p-6 text-center">
+      <div class="text-4xl mb-4">📻</div>
+      <h2 class="font-bold text-gray-800 text-xl mb-3">Q符号 4択クイズ</h2>
+      <div class="flex gap-2 justify-center mb-4">
+        <button id="qmodeA" onclick="setQuizMode('codeToMeaning')" class="px-4 py-1.5 rounded-full text-sm font-semibold bg-blue-600 text-white">符号→意味</button>
+        <button id="qmodeB" onclick="setQuizMode('meaningToCode')" class="px-4 py-1.5 rounded-full text-sm font-semibold bg-gray-200 text-gray-600">意味→符号</button>
+      </div>
+      <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition">10問スタート</button>
+      <div id="quizStats" class="mt-4 text-sm text-gray-500"></div>
+    </div>
+
+    <div id="quizGame" class="hidden">
+      <div class="flex justify-between items-center mb-3 text-sm text-gray-500">
+        <span>問題 <span id="qIdx" class="font-bold text-gray-800">1</span>/10</span>
+        <span>スコア: <span id="qScore" class="font-bold text-blue-600">0</span></span>
+      </div>
+      <div class="bg-white rounded-xl shadow p-6 mb-4">
+        <div class="text-xs text-gray-400 mb-2" id="quizModeLabel"></div>
+        <div class="text-2xl font-bold text-gray-800 mb-6 text-center" id="quizQuestion"></div>
+        <div class="grid grid-cols-1 gap-2" id="quizOptions"></div>
+      </div>
+      <div id="quizFeedback" class="hidden bg-white rounded-xl shadow p-4 text-sm">
+        <div id="quizFeedbackMsg" class="font-bold mb-1"></div>
+        <div id="quizFeedbackSub" class="text-gray-600"></div>
+        <button onclick="nextQuizQ()" class="mt-3 w-full bg-blue-600 text-white py-2 rounded-xl text-sm font-semibold">次へ</button>
+      </div>
+    </div>
+
+    <div id="quizResult" class="hidden bg-white rounded-xl shadow p-8 text-center">
+      <div class="text-5xl mb-3" id="quizResultEmoji"></div>
+      <div class="text-3xl font-bold text-gray-800 mb-1"><span id="quizFinalScore"></span>/10</div>
+      <div class="text-gray-500 mb-6" id="quizResultMsg"></div>
+      <button onclick="resetQuiz()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl transition">もう一度</button>
+    </div>
+  </div>
+
+  <!-- Review Tab -->
+  <div id="reviewTab" class="hidden">
+    <div class="bg-white rounded-xl shadow p-6">
+      <h2 class="font-semibold text-gray-700 mb-4">間違えた符号の復習リスト</h2>
+      <div id="reviewList" class="space-y-3 text-sm"></div>
+      <div id="emptyReview" class="text-gray-400 text-center py-6">復習リストが空です。クイズで間違えた符号が自動追加されます。</div>
+      <button id="clearReviewBtn" onclick="clearReview()" class="mt-4 text-xs text-red-400 hover:text-red-600 hidden">リストをクリア</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+const qCodes = [
+  { code:'QRA', meaning:'局名は何ですか / 局名は〇〇です', usage:'QRA? → 貴局の局名は？', freq:3 },
+  { code:'QRB', meaning:'距離はどのくらいですか / 距離は〇〇kmです', usage:'QRB 150 → 距離は150km', freq:2 },
+  { code:'QRG', meaning:'正確な周波数は何ですか / 周波数は〇〇kHzです', usage:'QRG? → 正確な周波数は？', freq:3 },
+  { code:'QRH', meaning:'周波数は変動しますか / 周波数が変動しています', usage:'QRH → 周波数がドリフトしている', freq:2 },
+  { code:'QRI', meaning:'信号のトーンはいかがですか / トーンは〇〇です', usage:'QRI 3 → トーンは不良', freq:2 },
+  { code:'QRK', meaning:'信号の明瞭度はいかがですか / 明瞭度は〇〇です', usage:'QRK 5 → 明瞭度は最良', freq:4 },
+  { code:'QRL', meaning:'そちらは使用中ですか / 使用中です', usage:'QRL? → 使用中ですか？（周波数確認）', freq:5 },
+  { code:'QRM', meaning:'混信を受けていますか / 混信しています', usage:'QRM 3 → 中程度の混信', freq:5 },
+  { code:'QRN', meaning:'空電障害を受けていますか / 空電障害があります', usage:'QRN → 雷などのノイズがある', freq:4 },
+  { code:'QRO', meaning:'送信出力を増加しますか / 送信出力を増加してください', usage:'QRO → パワーを上げて', freq:3 },
+  { code:'QRP', meaning:'送信出力を減少しますか / 送信出力を減少してください', usage:'QRP 5W → 5W以下の低出力運用', freq:5 },
+  { code:'QRQ', meaning:'送信速度を上げますか / 速度を上げてください', usage:'QRQ → もっと速く打ってください', freq:2 },
+  { code:'QRS', meaning:'送信速度を下げますか / 速度を下げてください', usage:'QRS → ゆっくり打ってください', freq:3 },
+  { code:'QRT', meaning:'送信を中止しますか / 送信を中止します', usage:'QRT → 閉局します', freq:5 },
+  { code:'QRU', meaning:'こちらへの用件はありますか / ありません', usage:'QRU → 用件はありません', freq:3 },
+  { code:'QRV', meaning:'準備ができていますか / 準備ができています', usage:'QRV → 送信可能状態です', freq:4 },
+  { code:'QRX', meaning:'いつ再び呼び出しますか / 〇〇時に再び呼び出します', usage:'QRX 1430 → 14:30にまた呼びます', freq:3 },
+  { code:'QRZ', meaning:'誰が私を呼んでいますか / あなたを呼んでいるのは〇〇です', usage:'QRZ? → 誰が呼んでいますか？', freq:5 },
+  { code:'QSA', meaning:'信号強度はいかがですか / 強度は〇〇です', usage:'QSA 5 → 信号強度は最強', freq:4 },
+  { code:'QSB', meaning:'信号にフェーディングがありますか / あります', usage:'QSB → 信号がフェードしている', freq:4 },
+  { code:'QSD', meaning:'点字（符号）が不完全ですか / 不完全です', usage:'QSD → 符号が崩れています', freq:2 },
+  { code:'QSK', meaning:'送信の合間に受信できますか / できます', usage:'QSK → ブレークイン可能', freq:3 },
+  { code:'QSL', meaning:'受信確認できますか / 確認します', usage:'QSL → 了解・確認しました', freq:5 },
+  { code:'QSM', meaning:'最後のメッセージを繰り返しますか / 繰り返してください', usage:'QSM → もう一度送ってください', freq:2 },
+  { code:'QSN', meaning:'〇〇kHzで私の音が聞こえましたか / 聞こえました', usage:'QSN? → そちらで聞こえましたか？', freq:2 },
+  { code:'QSO', meaning:'〇〇と交信できますか / 交信できます', usage:'QSO 50件 → 50局交信しました', freq:5 },
+  { code:'QSP', meaning:'〇〇局へ中継できますか / 中継します', usage:'QSP → リレーします', freq:3 },
+  { code:'QST', meaning:'全局への呼び出しがあります', usage:'QST → 全局へのアナウンス', freq:4 },
+  { code:'QSX', meaning:'〇〇kHzで聴取していますか / 聴取します', usage:'QSX 7.08 → 7.08MHzで聴取', freq:2 },
+  { code:'QSY', meaning:'〇〇kHzに周波数を変えますか / 変えます', usage:'QSY 14.2 → 14.2MHzに移動', freq:4 },
+  { code:'QSZ', meaning:'各語を2度以上送信しますか / 送信します', usage:'QSZ → 各語を繰り返して送信', freq:2 },
+  { code:'QTA', meaning:'〇〇番のメッセージを取り消しますか / 取り消します', usage:'QTA → メッセージを取消', freq:2 },
+  { code:'QTB', meaning:'語数の計算に同意しますか / 同意しません', usage:'QTB → 語数を再確認してください', freq:2 },
+  { code:'QTC', meaning:'送るべき電報はいくつありますか / 〇〇通あります', usage:'QTC 3 → 電報が3通あります', freq:3 },
+  { code:'QTH', meaning:'貴局の位置（所在地）はどこですか / 位置は〇〇です', usage:'QTH? → 場所はどこですか？', freq:5 },
+  { code:'QTR', meaning:'正確な時刻は何時ですか / 時刻は〇〇です', usage:'QTR? → 今の時刻は？', freq:3 },
+  { code:'QTX', meaning:'〇〇分間交信を続けますか / 続けます', usage:'QTX 30 → あと30分続けます', freq:2 },
+  { code:'QUA', meaning:'〇〇局のニュースはありますか / ニュースは〇〇です', usage:'QUA JA1XX → JA1XXの情報は？', freq:2 },
+  { code:'QUC', meaning:'最後に受信した電報の番号は何ですか', usage:'QUC? → 最後の電報番号は？', freq:1 },
+  { code:'QUD', meaning:'優先電報または緊急信号を受信しましたか', usage:'QUD → 緊急信号を受信した', freq:2 },
+  { code:'QUF', meaning:'遭難信号を受信しましたか', usage:'QUF → 遭難信号を受信', freq:2 },
+  { code:'QUK', meaning:'最後に受信した電報の状態はいかがでしたか', usage:'QUK? → 電報の状態は？', freq:1 },
+  { code:'QUM', meaning:'通常通信を再開してよいですか', usage:'QUM → 通常通信を再開します', freq:2 },
+  { code:'QUP', meaning:'定位置信号を送信してください', usage:'QUP → 測位用信号を送って', freq:1 },
+  { code:'QUR', meaning:'最後に送ったメッセージを受信しましたか', usage:'QUR → 受信確認', freq:2 },
+  { code:'QUS', meaning:'遭難した局の位置を確認しましたか', usage:'QUS → 遭難位置を確認', freq:1 },
+  { code:'QUT', meaning:'その位置は汚染されていますか', usage:'QUT → 危険区域の確認', freq:1 },
+  { code:'QUV', meaning:'周波数を保持していますか', usage:'QUV → 周波数を保持中', freq:1 },
+  { code:'QUW', meaning:'捜索救助区域にいますか', usage:'QUW → SAR区域内ですか？', freq:1 },
+  { code:'QUX', meaning:'航行警報はありますか', usage:'QUX → 航行警告を通知', freq:1 },
+  { code:'QUY', meaning:'救助チームはどこで待機していますか', usage:'QUY → 救助チームの位置', freq:1 },
+  { code:'QVH', meaning:'VHF周波数で受信できますか', usage:'QVH → VHFで交信しましょう', freq:2 },
+  { code:'QWG', meaning:'局の種類は何ですか', usage:'QWG → 固定局・移動局等の種別', freq:1 },
+  { code:'QXE', meaning:'航空交通情報があります', usage:'QXE → 航空情報を通知', freq:1 },
+  { code:'QYK', meaning:'衝突の危険はありますか', usage:'QYK → 衝突回避確認', freq:1 },
+  { code:'QYT', meaning:'どの周波数で受信していますか', usage:'QYT 7.035 → 7.035MHzで受信中', freq:2 },
+  { code:'QZB', meaning:'周波数〇〇で聴守せよ', usage:'QZB 14.2 → 14.2MHzで聴守', freq:1 },
+  { code:'QZO', meaning:'傍受を続けてください', usage:'QZO → 引き続き聴守を', freq:1 },
+  { code:'QZZ', meaning:'速度を落として送信してください（CW）', usage:'QZZ → もっとゆっくり打鍵を', freq:2 },
+  { code:'QNI', meaning:'私はネット（通信網）に参加します', usage:'QNI → ネット参加宣言', freq:2 },
+  { code:'QNZ', meaning:'ゼロビートに合わせてください', usage:'QNZ → 周波数を合わせて', freq:2 },
+  { code:'QSS', meaning:'使用する作業周波数は何kHzですか', usage:'QSS? → 作業周波数を確認', freq:2 },
+];
+
+let currentTab = 'dict';
+let quizMode = 'codeToMeaning';
+let quizPool = [];
+let quizIdx = 0;
+let quizScore = 0;
+let quizAnswered = false;
+let mistakes = JSON.parse(localStorage.getItem('qcode-mistakes') || '[]');
+let quizHistory = JSON.parse(localStorage.getItem('qcode-history') || '[]');
+
+function setTab(tab) {
+  currentTab = tab;
+  ['dict','quiz','review'].forEach(t => {
+    document.getElementById(t + 'Tab').classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    btn.className = 'px-4 py-1.5 rounded-full text-sm font-semibold ' + (t === tab ? 'bg-blue-600 text-white' : 'bg-gray-300 text-gray-600');
+  });
+  if (tab === 'review') renderReview();
+}
+
+function filterTable() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  renderTable(q);
+}
+
+function renderTable(filter = '') {
+  const tbody = document.getElementById('qTable');
+  const noResult = document.getElementById('noResult');
+  tbody.innerHTML = '';
+  const filtered = qCodes.filter(c =>
+    c.code.toLowerCase().includes(filter) ||
+    c.meaning.toLowerCase().includes(filter) ||
+    c.usage.toLowerCase().includes(filter)
+  );
+  if (filtered.length === 0) { noResult.classList.remove('hidden'); return; }
+  noResult.classList.add('hidden');
+  filtered.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    tr.className = (i % 2 === 0 ? 'bg-white' : 'bg-gray-50') + ' border-t';
+    const stars = '★'.repeat(c.freq) + '☆'.repeat(5 - c.freq);
+    tr.innerHTML =
+      '<td class="px-4 py-2 font-mono font-bold text-blue-700">' + escapeHtml(c.code) + '</td>' +
+      '<td class="px-4 py-2 text-gray-800">' + escapeHtml(c.meaning) + '</td>' +
+      '<td class="px-4 py-2 text-gray-500 hidden md:table-cell text-xs">' + escapeHtml(c.usage) + '</td>' +
+      '<td class="px-4 py-2 text-center text-yellow-500 text-xs">' + escapeHtml(stars) + '</td>';
+    tbody.appendChild(tr);
+  });
+}
+
+function renderTopRank() {
+  const top = [...qCodes].sort((a,b) => b.freq - a.freq).slice(0, 10);
+  const div = document.getElementById('topRankList');
+  div.innerHTML = '';
+  top.forEach(c => {
+    const span = document.createElement('span');
+    span.className = 'px-2 py-1 bg-amber-100 text-amber-800 rounded text-xs font-mono font-semibold cursor-pointer hover:bg-amber-200';
+    span.textContent = c.code;
+    span.onclick = () => {
+      document.getElementById('searchInput').value = c.code;
+      filterTable();
+    };
+    div.appendChild(span);
+  });
+}
+
+function setQuizMode(m) {
+  quizMode = m;
+  document.getElementById('qmodeA').className = 'px-4 py-1.5 rounded-full text-sm font-semibold ' + (m === 'codeToMeaning' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600');
+  document.getElementById('qmodeB').className = 'px-4 py-1.5 rounded-full text-sm font-semibold ' + (m === 'meaningToCode' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-600');
+}
+
+function startQuiz() {
+  const shuffled = [...qCodes].sort(() => Math.random() - 0.5);
+  quizPool = shuffled.slice(0, 10);
+  quizIdx = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  document.getElementById('quizStart').classList.add('hidden');
+  document.getElementById('quizResult').classList.add('hidden');
+  document.getElementById('quizGame').classList.remove('hidden');
+  showQuizQ();
+}
+
+function showQuizQ() {
+  quizAnswered = false;
+  const q = quizPool[quizIdx];
+  document.getElementById('qIdx').textContent = quizIdx + 1;
+  document.getElementById('qScore').textContent = quizScore;
+  document.getElementById('quizFeedback').classList.add('hidden');
+
+  const modeLabel = quizMode === 'codeToMeaning' ? '符号 → 意味を選んでください' : '意味 → 符号を選んでください';
+  document.getElementById('quizModeLabel').textContent = modeLabel;
+  document.getElementById('quizQuestion').textContent = quizMode === 'codeToMeaning' ? q.code : q.meaning;
+
+  // Generate 4 options
+  const others = qCodes.filter(c => c.code !== q.code).sort(() => Math.random() - 0.5).slice(0, 3);
+  const options = [...others, q].sort(() => Math.random() - 0.5);
+
+  const optDiv = document.getElementById('quizOptions');
+  optDiv.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'w-full text-left bg-gray-100 hover:bg-blue-50 border border-gray-200 rounded-xl px-4 py-3 text-sm transition';
+    btn.textContent = quizMode === 'codeToMeaning' ? opt.meaning : opt.code;
+    btn.addEventListener('click', () => checkAnswer(opt.code === q.code, q));
+    optDiv.appendChild(btn);
+  });
+}
+
+function checkAnswer(correct, q) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  if (correct) quizScore++;
+  else {
+    if (!mistakes.find(m => m.code === q.code)) mistakes.push({ code: q.code, meaning: q.meaning });
+    localStorage.setItem('qcode-mistakes', JSON.stringify(mistakes));
+  }
+
+  const fb = document.getElementById('quizFeedback');
+  const msg = document.getElementById('quizFeedbackMsg');
+  const sub = document.getElementById('quizFeedbackSub');
+  fb.classList.remove('hidden');
+  msg.textContent = correct ? '正解！' : '不正解';
+  msg.className = 'font-bold mb-1 ' + (correct ? 'text-green-600' : 'text-red-500');
+  sub.textContent = q.code + '：' + q.meaning + '（用法: ' + q.usage + '）';
+}
+
+function nextQuizQ() {
+  quizIdx++;
+  if (quizIdx >= 10) {
+    showQuizResult();
+  } else {
+    showQuizQ();
+  }
+}
+
+function showQuizResult() {
+  document.getElementById('quizGame').classList.add('hidden');
+  document.getElementById('quizResult').classList.remove('hidden');
+  document.getElementById('quizFinalScore').textContent = quizScore;
+
+  const emojis = ['😢','😞','😐','🙂','😊','😎','🎉','🏆','⭐','🌟','📻'];
+  document.getElementById('quizResultEmoji').textContent = emojis[quizScore] || '📻';
+  const msgs = ['もっと練習！','頑張れ！','もう少し','惜しい','合格圏','よくできました','優秀！','すばらしい','エキスパート','パーフェクト！'];
+  document.getElementById('quizResultMsg').textContent = msgs[quizScore] || 'パーフェクト！';
+
+  quizHistory.push(quizScore);
+  if (quizHistory.length > 20) quizHistory.shift();
+  localStorage.setItem('qcode-history', JSON.stringify(quizHistory));
+
+  const avg = (quizHistory.reduce((a,b)=>a+b,0) / quizHistory.length).toFixed(1);
+  document.getElementById('quizStats').textContent = '累計' + quizHistory.length + '回 / 平均' + avg + '点';
+}
+
+function resetQuiz() {
+  document.getElementById('quizResult').classList.add('hidden');
+  document.getElementById('quizStart').classList.remove('hidden');
+}
+
+function renderReview() {
+  const list = document.getElementById('reviewList');
+  const empty = document.getElementById('emptyReview');
+  const clearBtn = document.getElementById('clearReviewBtn');
+  list.innerHTML = '';
+  if (mistakes.length === 0) {
+    empty.classList.remove('hidden');
+    clearBtn.classList.add('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  clearBtn.classList.remove('hidden');
+  mistakes.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'border rounded-xl p-3 flex justify-between items-start';
+    div.innerHTML =
+      '<div><span class="font-mono font-bold text-blue-700 mr-3">' + escapeHtml(m.code) + '</span><span class="text-gray-700 text-sm">' + escapeHtml(m.meaning) + '</span></div>' +
+      '<button onclick="removeMistake(\'' + escapeHtml(m.code) + '\')" class="text-xs text-gray-400 hover:text-red-500">削除</button>';
+    list.appendChild(div);
+  });
+}
+
+function removeMistake(code) {
+  mistakes = mistakes.filter(m => m.code !== code);
+  localStorage.setItem('qcode-mistakes', JSON.stringify(mistakes));
+  renderReview();
+}
+
+function clearReview() {
+  mistakes = [];
+  localStorage.setItem('qcode-mistakes', JSON.stringify(mistakes));
+  renderReview();
+}
+
+renderTable();
+renderTopRank();
+
+const hs = quizHistory;
+if (hs.length > 0) {
+  const avg = (hs.reduce((a,b)=>a+b,0)/hs.length).toFixed(1);
+  document.getElementById('quizStats').textContent = '累計' + hs.length + '回 / 平均' + avg + '点';
+}
+</script>
+</body>
+</html>
